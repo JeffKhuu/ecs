@@ -34,7 +34,8 @@ add_executable(Engine-float
 
 target_include_directories(Engine-float PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/include)
 
-target_link_libraries(Engine-float PRIVATE SFML::Graphics)
+target_link_libraries(Engine-float PRIVATE SFML::Graphics )
+target_link_libraries(Engine-float PRIVATE stdc++exp)
 
 # Add a testing target
 enable_testing()

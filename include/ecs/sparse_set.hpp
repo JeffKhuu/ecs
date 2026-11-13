@@ -1,18 +1,16 @@
 #pragma once 
 
 #include <algorithm>
+#include <concepts>
 #include <functional>
 #include <limits>
 #include <utility>
 #include <vector>
 #include <expected>
 #include "core.hpp"
+#include "errors.hpp"
 
 namespace ECS {
-enum struct SparseSetError {
-    ENTITY_OUT_OF_BOUNDS,
-    ENTITY_DOES_NOT_HAVE_COMPONENT,
-};
 
 template<typename T>
 struct SparseSet {
@@ -28,16 +26,19 @@ struct SparseSet {
     public:
     SparseSet () : m_sparse(16, INVALID), m_dense{}, m_dense_components{} {};
 
-    T& set(const Entity, const T&&);
-    std::expected<void, SparseSetError> remove(Entity);
-    std::expected<std::reference_wrapper<T>, SparseSetError> get(Entity);
+    // We choose to take Entity by value because our Entity (as defined in ecs/core.hpp) is relatively small
+    // We use perfect forwarding for our components to be able to copy lvalues and move rvalues into the dense vec
+
+    template<typename U> requires std::constructible_from<T, U&&>
+    T& set(Entity, U&&);
+    std::expected<std::reference_wrapper<T>, ECSError> get(Entity);
+    void  remove(Entity);
     bool contains(Entity);
 };
 
 template<typename T>
-std::expected<std::reference_wrapper<T>, SparseSetError> SparseSet<T>::get(Entity e) {
-    if (e >= m_sparse.size()) return std::unexpected(SparseSetError::ENTITY_OUT_OF_BOUNDS);
-    if (!contains(e)) return std::unexpected(SparseSetError::ENTITY_DOES_NOT_HAVE_COMPONENT);
+std::expected<std::reference_wrapper<T>, ECSError> SparseSet<T>::get(Entity e) {
+    if (e >= m_sparse.size() || !contains(e)) return std::unexpected(ECSError::EntityDoesNotHaveComponent);
 
     return std::ref(m_dense_components[m_sparse[e]]);
 }
@@ -53,7 +54,8 @@ void SparseSet<T>::ensure_sparse_size(Entity e) {
 /// `set` sets the given Entity's component to the given component and returns a reference to the component.
 /// This method invalidates all existing references to components inside the sparse set.
 template<typename T> 
-T& SparseSet<T>::set(const Entity e, const T&& component) {
+template<typename U> requires std::constructible_from<T, U&&>
+T& SparseSet<T>::set(Entity e, U&& component) {
     ensure_sparse_size(e);
 
     if(m_sparse[e] == INVALID) {
@@ -61,7 +63,7 @@ T& SparseSet<T>::set(const Entity e, const T&& component) {
 
         // We need to maintain the environment that m_dense.size() == m_dense_components.size()
         m_dense.push_back(e);
-        m_dense_components.push_back(std::move(component));
+        m_dense_components.push_back(std::forward<U>(component));
     } else {
         m_dense_components[m_sparse[e]] = component;
     }
@@ -71,23 +73,19 @@ T& SparseSet<T>::set(const Entity e, const T&& component) {
 /// `remove` removes the given Entity from the sparse set.
 /// This method invalidates all existing references to all components inside the sparse set.
 template<typename T>
-std::expected<void, SparseSetError> SparseSet<T>::remove(Entity e) {
-    if(e >= m_sparse.size()) return std::unexpected(SparseSetError::ENTITY_OUT_OF_BOUNDS); // Cannot remove entities that aren't represented 
-
+void SparseSet<T>::remove(Entity e) {
     T& to_remove = m_dense_components[m_sparse[e]];
-    ~to_remove;
 
     size_t last_index = m_dense.size() - 1;
     Entity last_entity = m_dense[last_index];
-    m_dense_components[m_sparse[e]] = m_dense_components[m_sparse[last_entity]];
+    std::swap(to_remove, m_dense_components[m_sparse[last_entity]]);
+
     m_dense[m_sparse[e]] = last_entity;
     m_sparse[last_entity] = m_sparse[e];
     m_sparse[e] = INVALID;
 
     m_dense.pop_back();
     m_dense_components.pop_back();
-
-    return {};
 }
 
 template<typename T>

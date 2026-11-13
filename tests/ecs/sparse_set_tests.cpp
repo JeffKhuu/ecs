@@ -32,7 +32,7 @@ TEST(SparseSetTests, TestRemoving) {
     ASSERT_EQ(set.get(e1), 15);
     ASSERT_EQ(set.get(e2), -3);
 
-    ASSERT_TRUE(set.remove(e1).has_value());
+    set.remove(e1);
     ASSERT_FALSE(set.contains(e1));
 
     ASSERT_EQ(set.get(e0), 5);
