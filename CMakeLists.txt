@@ -35,6 +35,8 @@ add_executable(Engine-float
 target_include_directories(Engine-float PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/include)
 
 target_link_libraries(Engine-float PRIVATE SFML::Graphics )
+
+# Required to use std::expected on win32
 target_link_libraries(Engine-float PRIVATE stdc++exp)
 
 # Add a testing target
@@ -43,6 +45,7 @@ enable_testing()
 add_executable(
   tests 
   tests/ecs/sparse_set_tests.cpp
+  tests/ecs/query_tests.cpp
 )
 target_link_libraries(
   tests

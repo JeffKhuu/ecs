@@ -32,8 +32,10 @@ struct SparseSet {
     template<typename U> requires std::constructible_from<T, U&&>
     T& set(Entity, U&&);
     std::expected<std::reference_wrapper<T>, ECSError> get(Entity);
-    void  remove(Entity);
-    bool contains(Entity);
+    void remove(Entity);
+    bool contains(Entity e) const { return e < m_sparse.capacity() && m_sparse[e] != INVALID; }
+    size_t size() const { return m_dense.size(); }
+    const std::vector<Entity> &get_entities() const { return m_dense; }
 };
 
 template<typename T>
@@ -88,8 +90,4 @@ void SparseSet<T>::remove(Entity e) {
     m_dense_components.pop_back();
 }
 
-template<typename T>
-bool SparseSet<T>::contains(Entity e){
-    return m_sparse[e] != INVALID;
-}
 } // namespace ECS

@@ -1,3 +1,5 @@
+#pragma once 
+
 #include "component_pool.hpp"
 #include "core.hpp"
 #include "component_pool_registry.hpp"
@@ -12,7 +14,7 @@ class World {
     Entity make_entity() { return m_next_entity++; };
 
     void remove_entity(Entity e) {
-        registry.remove_entity(e);
+        m_registry.remove_entity(e);
     };
 
     template<typename T>
@@ -24,31 +26,31 @@ class World {
     std::expected<void, ECSError> remove_component(Entity);
 
     template<typename T>
-    std::expected<ComponentPool<T>, ECSError> get_component_pool();
+    std::expected<std::reference_wrapper<ComponentPool<T>>, ECSError> get_component_pool();
 
     private:
-    ComponentPoolRegistry registry {}; 
+    ComponentPoolRegistry m_registry {}; 
     Entity m_next_entity{0};
 };
 
 template<typename T>
 std::expected<std::reference_wrapper<T>, ECSError> World::get_component(Entity e) {
-    return registry.get_component_pool<T>().and_then([e](ComponentPool<T> pool){
+    return m_registry.get_component_pool<T>().and_then([e](ComponentPool<T> pool){
         return pool.get(e);
     });
 }
 
 template<typename T, typename U> requires std::constructible_from<T, U&&>
 T& World::add_component(Entity e, U&& component) {
-    ComponentPool<T>& pool = !registry.contains<T>() 
-        ? registry.add_component_pool<T>() 
-        : registry.get_component_pool<T>()->get();
+    ComponentPool<T>& pool = !m_registry.contains<T>() 
+        ? m_registry.add_component_pool<T>() 
+        : m_registry.get_component_pool<T>()->get();
     return pool.set(e, std::forward<U>(component));
 }
 
 template<typename T>
 std::expected<void, ECSError> World::remove_component(Entity e) {
-    auto res = registry.get_component_pool<T>();
+    auto res = m_registry.get_component_pool<T>();
     if(!res) {
         return std::unexpected(ECSError::ComponentNotInRegistry);
     }
@@ -59,8 +61,8 @@ std::expected<void, ECSError> World::remove_component(Entity e) {
 }
 
 template<typename T>
-std::expected<ComponentPool<T>, ECSError> World::get_component_pool() {
-    return registry.get_component_pool<T>();
+std::expected<std::reference_wrapper<ComponentPool<T>>, ECSError> World::get_component_pool() {
+    return m_registry.get_component_pool<T>();
 }
 
 } // namespace ECS

@@ -39,4 +39,17 @@ TEST(SparseSetTests, TestRemoving) {
     ASSERT_EQ(set.get(e2), -3);
 }
 
+TEST(SparseSetTests, TestNotContains) {
+    ECS::SparseSet<int> set {};
+    ECS::Entity e0 {0};
+    ECS::Entity e1 {1};
+    ECS::Entity e2 {2};
+    set.set(e0, 5);
+    set.set(e2, -3);
+
+    ASSERT_FALSE(set.contains(e1));
+    ASSERT_EQ(set.get(e0), 5);
+    ASSERT_EQ(set.get(e2), -3);
+}
+
 

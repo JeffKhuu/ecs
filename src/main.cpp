@@ -2,6 +2,7 @@
 #include <SFML/Graphics/CircleShape.hpp>
 #include <print>
 #include "ecs/world.hpp"
+#include "ecs/query.hpp"
 
 struct Transform {
     float_t x, y, z;
@@ -12,41 +13,38 @@ struct RigidBody {
     float acceleration;
 };
 
+struct Color {
+    int c;
+};
+
 int main() {
     sf::RenderWindow window { sf::VideoMode{{800, 600}}, "Physics Engine"};
-    sf::CircleShape circle { 10.0f };
 
     ECS::World world { };
-
     ECS::Entity e = world.make_entity();
-
+    ECS::Entity e2 = world.make_entity();
+    ECS::Entity e3 = world.make_entity();
+    ECS::Entity e4 = world.make_entity();
     Transform test { 10, 20, 30}; 
-    // world.add_component<Transform>(e, Transform {1, 2, 3});
+    Transform test2 { 20, 30, 40}; 
     world.add_component<Transform>(e, test);
-    auto t = world.get_component<Transform>(e)->get();
+    world.add_component<Transform>(e3, test2);
+    world.add_component<Transform>(e4, Transform { 0,0,0 });
+    world.add_component<RigidBody>(e, RigidBody {5, 0});
+    world.add_component<RigidBody>(e2, RigidBody {4, 0});
+    world.add_component<Color>(e, Color { 1});
+    world.add_component<Color>(e2, Color { 3});
 
-    std::println("{}, {}, {}", t.x, t.y, t.z);
-
-    if(!world.get_component<RigidBody>(e)) {
-        std::println("The entity currently does not have a rigid body component");
-    }
-
-    if(!world.remove_component<Transform>(e)) {
-        std::println("Failed to remove component");
-    }
-
-    world.add_component<Transform>(e, Transform {1, 2, 3});
-    world.add_component<RigidBody>(e, RigidBody {0, 0});
-
-    auto t2 = world.get_component<Transform>(e)->get();
-    auto rb = world.get_component<RigidBody>(e)->get();
-    std::println("{}, {}, {}", t2.x, t2.y, t2.z);
-    std::println("{}, {}", rb.speed, rb.acceleration);
-
-    world.remove_entity(e);
-
-    if(!world.get_component<Transform>(e)) {
-        std::println("Entity successfully destroyed");
+    for (auto [
+        entity, 
+        rb, 
+        transform, 
+        c
+    ] : ECS::Query<RigidBody, Transform, const Color>(world)) {
+        std::println("Found a transform on entity {}", entity);
+        std::println("It has values {} {} {}", transform.x, transform.y, transform.z);
+        std::println("It has values {} {} ", rb.acceleration, rb.speed);
+        std::println("It has color {} ", c.c );
     }
 
     while (window.isOpen()) {
@@ -54,7 +52,6 @@ int main() {
             if(event->is<sf::Event::Closed>()) window.close();
         }
         
-        window.draw(circle);
         window.display();
     }
 }
